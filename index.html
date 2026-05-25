@@ -20,29 +20,7 @@
             }
         }
     </script>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-        .sidebar { transition: width 0.3s ease; }
-        .btn-primary {
-            background: linear-gradient(135deg, #4f46e5, #6366f1);
-            transition: all 0.2s ease;
-        }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79,70,229,0.4); }
-        .furniture-item { cursor: grab; transition: box-shadow 0.2s; }
-        .furniture-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .canvas-container { position: relative; overflow: hidden; }
-        #roomCanvas { cursor: crosshair; }
-        .resize-handle {
-            width: 10px; height: 10px;
-            background: #4f46e5; border: 2px solid white;
-            border-radius: 50%; position: absolute;
-            cursor: nwse-resize; z-index: 100;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body class="bg-surface h-screen flex overflow-hidden">
 
@@ -65,21 +43,71 @@
             <section>
                 <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">Room Setup</h2>
                 <div class="space-y-3">
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="text-xs text-gray-500">Width (ft)</label>
-                            <input type="number" id="roomWidth" value="20" min="5" max="50"
-                                class="w-full mt-1 px-3 py-2 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Width</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="relative">
+                                <input type="number" id="roomWidthFt" value="20" min="5" max="50"
+                                    class="w-full px-3 py-2 pr-7 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">ft</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="roomWidthIn" value="0" min="0" max="11"
+                                    class="w-full px-3 py-2 pr-7 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">in</span>
+                            </div>
                         </div>
-                        <div>
-                            <label class="text-xs text-gray-500">Height (ft)</label>
-                            <input type="number" id="roomHeight" value="16" min="5" max="50"
-                                class="w-full mt-1 px-3 py-2 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Height</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="relative">
+                                <input type="number" id="roomHeightFt" value="16" min="5" max="50"
+                                    class="w-full px-3 py-2 pr-7 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">ft</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="roomHeightIn" value="0" min="0" max="11"
+                                    class="w-full px-3 py-2 pr-7 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                                <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">in</span>
+                            </div>
                         </div>
                     </div>
                     <button onclick="App.updateRoom()" class="w-full py-2 text-sm bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 transition">
                         Update Room
                     </button>
+                </div>
+            </section>
+
+            <!-- Door Placement -->
+            <section>
+                <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">Door Placement</h2>
+                <div class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="doorWall" class="px-2 py-2 border border-border rounded-lg text-sm outline-none focus:ring-2 focus:ring-accent">
+                            <option value="bottom">Bottom Wall</option>
+                            <option value="top">Top Wall</option>
+                            <option value="left">Left Wall</option>
+                            <option value="right">Right Wall</option>
+                        </select>
+                        <input type="number" id="doorPosition" value="50" min="0" max="100" step="5"
+                            class="px-2 py-2 border border-border rounded-lg text-sm outline-none focus:ring-2 focus:ring-accent"
+                            title="Position along wall (%)">
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="doorWidth" class="flex-1 px-2 py-2 border border-border rounded-lg text-sm outline-none focus:ring-2 focus:ring-accent">
+                            <option value="3">3 ft (standard)</option>
+                            <option value="4">4 ft (wide)</option>
+                            <option value="5">5 ft (double)</option>
+                            <option value="2.5">2.5 ft (narrow)</option>
+                        </select>
+                        <button onclick="App.addDoor()" class="px-4 py-2 text-sm bg-red-50 hover:bg-red-100 text-red-600 rounded-lg font-medium transition">
+                            + Door
+                        </button>
+                    </div>
+                    <div id="doorList" class="space-y-1 max-h-24 overflow-y-auto">
+                        <p class="text-xs text-gray-400 italic">No doors placed</p>
+                    </div>
                 </div>
             </section>
 
@@ -92,10 +120,46 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                     <p class="text-xs text-gray-400">Click to upload floor plan</p>
-                    <p class="text-xs text-gray-300 mt-1">Auto-detects furniture</p>
+                    <p class="text-xs text-gray-300 mt-1">AI-powered furniture detection</p>
                     <input type="file" id="floorPlanInput" accept="image/*" class="hidden" onchange="App.handleFloorPlan(event)">
                 </div>
                 <div id="uploadStatus" class="mt-2 text-xs text-gray-400 hidden"></div>
+                <label id="showOverlayLabel" class="mt-3 flex items-center gap-2 cursor-pointer hidden">
+                    <input type="checkbox" id="showOverlay" onchange="App.toggleOverlay()" class="w-4 h-4 rounded border-border text-accent focus:ring-accent">
+                    <span class="text-xs text-gray-600">Show floor plan overlay</span>
+                </label>
+                <div id="overlayOpacityWrap" class="mt-2 hidden">
+                    <label class="text-xs text-gray-500">Opacity</label>
+                    <input type="range" id="overlayOpacity" min="10" max="80" value="35" oninput="App.setOverlayOpacity(this.value)"
+                        class="w-full h-1.5 mt-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                </div>
+            </section>
+
+            <!-- AI Detection Settings -->
+            <section>
+                <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">AI Detection</h2>
+                <div class="space-y-2">
+                    <div>
+                        <label class="text-xs text-gray-500">AI Provider</label>
+                        <select id="aiProvider" class="w-full mt-1 px-3 py-2 border border-border rounded-lg text-sm outline-none focus:ring-2 focus:ring-accent">
+                            <option value="none">Local Analysis (no API)</option>
+                            <option value="gemini">Google Gemini</option>
+                            <option value="openai">OpenAI GPT-4o</option>
+                            <option value="openrouter">OpenRouter (any model)</option>
+                        </select>
+                    </div>
+                    <div id="apiKeyWrap" class="hidden">
+                        <label class="text-xs text-gray-500">API Key</label>
+                        <input type="password" id="apiKey" placeholder="Paste your API key..."
+                            class="api-key-input w-full mt-1 px-3 py-2 border border-border rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent outline-none">
+                    </div>
+                    <p class="text-xs text-gray-400">Select a provider and enter your key for AI-powered furniture detection from floor plan images.</p>
+                </div>
+                <script>
+                    document.getElementById('aiProvider').addEventListener('change', function() {
+                        document.getElementById('apiKeyWrap').classList.toggle('hidden', this.value === 'none');
+                    });
+                </script>
             </section>
 
             <!-- Add Furniture -->
@@ -162,7 +226,9 @@
             <div class="flex items-center gap-4">
                 <span class="text-sm text-gray-500">Room: <span id="roomDimLabel" class="font-medium text-gray-700">20 × 16 ft</span></span>
                 <span class="text-sm text-gray-400">|</span>
-                <span class="text-sm text-gray-500">Grid: 1ft squares</span>
+                <span class="text-sm text-gray-500">Grid: 1ft</span>
+                <span class="text-sm text-gray-400">|</span>
+                <span class="text-sm text-gray-500">Doors: <span id="doorCountLabel" class="font-medium text-red-500">0</span></span>
             </div>
             <div class="flex items-center gap-2">
                 <button onclick="App.zoomIn()" class="p-1.5 rounded hover:bg-gray-100 text-gray-500" title="Zoom In">
@@ -182,7 +248,7 @@
 
         <!-- Status Bar -->
         <div class="h-8 bg-white border-t border-border flex items-center px-4 shrink-0">
-            <p id="statusBar" class="text-xs text-gray-400">Ready — Add furniture and click Generate to optimize layout</p>
+            <p id="statusBar" class="text-xs text-gray-400">Ready — Add doors and furniture, then Generate to optimize layout</p>
         </div>
     </main>
 
@@ -206,773 +272,6 @@
         </div>
     </div>
 
-    <script>
-    /**
-     * FloorCraft — Smart Furniture Layout Planner
-     * Single-file application with layout optimization engine
-     */
-    const App = (() => {
-        // ===== STATE =====
-        let state = {
-            roomWidth: 20,      // feet
-            roomHeight: 16,     // feet
-            scale: 40,          // pixels per foot
-            furniture: [],      // array of furniture objects
-            selectedId: null,   // currently selected furniture id
-            dragging: null,     // drag state
-            resizing: null,     // resize state
-            idCounter: 0,
-            floorPlanImage: null
-        };
-
-        // ===== FURNITURE CATALOG =====
-        const CATALOG = {
-            sofa:       { name: 'Sofa',         w: 6, h: 3,   color: '#6366f1' },
-            bed:        { name: 'Bed',          w: 6, h: 5,   color: '#8b5cf6' },
-            desk:       { name: 'Desk',         w: 4, h: 2,   color: '#0891b2' },
-            table:      { name: 'Dining Table', w: 4, h: 3,   color: '#d97706' },
-            chair:      { name: 'Chair',        w: 2, h: 2,   color: '#059669' },
-            bookshelf:  { name: 'Bookshelf',    w: 4, h: 1,   color: '#dc2626' },
-            wardrobe:   { name: 'Wardrobe',     w: 5, h: 2,   color: '#7c3aed' },
-            tv:         { name: 'TV Stand',     w: 5, h: 1.5, color: '#475569' },
-            coffee:     { name: 'Coffee Table', w: 3, h: 2,   color: '#b45309' },
-            nightstand: { name: 'Nightstand',   w: 1.5, h: 1.5, color: '#64748b' }
-        };
-
-        // ===== CANVAS SETUP =====
-        let canvas, ctx;
-
-        function init() {
-            canvas = document.getElementById('roomCanvas');
-            ctx = canvas.getContext('2d');
-            resizeCanvas();
-            bindEvents();
-            render();
-        }
-
-        function resizeCanvas() {
-            const container = canvas.parentElement;
-            const maxW = container.clientWidth - 48;
-            const maxH = container.clientHeight - 48;
-            // Calculate scale to fit room in container
-            const scaleX = maxW / state.roomWidth;
-            const scaleY = maxH / state.roomHeight;
-            state.scale = Math.min(scaleX, scaleY, 50);
-            canvas.width = state.roomWidth * state.scale;
-            canvas.height = state.roomHeight * state.scale;
-        }
-
-        // ===== RENDERING =====
-        function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            drawGrid();
-            drawFurniture();
-            drawResizeHandles();
-        }
-
-        function drawGrid() {
-            const s = state.scale;
-            const w = canvas.width;
-            const h = canvas.height;
-
-            // Background
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, w, h);
-
-            // Grid lines
-            ctx.strokeStyle = '#f1f5f9';
-            ctx.lineWidth = 1;
-            for (let x = 0; x <= state.roomWidth; x++) {
-                ctx.beginPath();
-                ctx.moveTo(x * s, 0);
-                ctx.lineTo(x * s, h);
-                ctx.stroke();
-            }
-            for (let y = 0; y <= state.roomHeight; y++) {
-                ctx.beginPath();
-                ctx.moveTo(0, y * s);
-                ctx.lineTo(w, y * s);
-                ctx.stroke();
-            }
-
-            // Room border (walls)
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
-
-            // Dimension labels
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '11px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`${state.roomWidth} ft`, w / 2, h - 6);
-            ctx.save();
-            ctx.translate(12, h / 2);
-            ctx.rotate(-Math.PI / 2);
-            ctx.fillText(`${state.roomHeight} ft`, 0, 0);
-            ctx.restore();
-        }
-
-        function drawFurniture() {
-            const s = state.scale;
-            state.furniture.forEach(item => {
-                const x = item.x * s;
-                const y = item.y * s;
-                const w = item.w * s;
-                const h = item.h * s;
-
-                // Shadow
-                ctx.shadowColor = 'rgba(0,0,0,0.1)';
-                ctx.shadowBlur = 6;
-                ctx.shadowOffsetY = 2;
-
-                // Fill
-                ctx.fillStyle = item.color + (state.selectedId === item.id ? 'dd' : '99');
-                ctx.fillRect(x, y, w, h);
-
-                // Reset shadow
-                ctx.shadowColor = 'transparent';
-                ctx.shadowBlur = 0;
-                ctx.shadowOffsetY = 0;
-
-                // Border
-                ctx.strokeStyle = item.color;
-                ctx.lineWidth = state.selectedId === item.id ? 2.5 : 1.5;
-                ctx.strokeRect(x, y, w, h);
-
-                // Selection indicator
-                if (state.selectedId === item.id) {
-                    ctx.setLineDash([4, 4]);
-                    ctx.strokeStyle = '#1e293b';
-                    ctx.lineWidth = 1;
-                    ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
-                    ctx.setLineDash([]);
-                }
-
-                // Label
-                ctx.fillStyle = '#1e293b';
-                ctx.font = `bold ${Math.max(10, Math.min(13, s * 0.35))}px Inter, sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                const label = item.name;
-                const dims = `${item.w}×${item.h}`;
-                ctx.fillText(label, x + w / 2, y + h / 2 - 7);
-                ctx.font = `${Math.max(9, Math.min(11, s * 0.28))}px Inter, sans-serif`;
-                ctx.fillStyle = '#64748b';
-                ctx.fillText(dims, x + w / 2, y + h / 2 + 8);
-            });
-        }
-
-        function drawResizeHandles() {
-            if (!state.selectedId) return;
-            const item = state.furniture.find(f => f.id === state.selectedId);
-            if (!item) return;
-            const s = state.scale;
-            const x = item.x * s + item.w * s;
-            const y = item.y * s + item.h * s;
-
-            ctx.fillStyle = '#4f46e5';
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(x, y, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        }
-
-        // ===== EVENT HANDLING =====
-        function bindEvents() {
-            canvas.addEventListener('mousedown', onMouseDown);
-            canvas.addEventListener('mousemove', onMouseMove);
-            canvas.addEventListener('mouseup', onMouseUp);
-            canvas.addEventListener('dblclick', onDoubleClick);
-            window.addEventListener('resize', () => { resizeCanvas(); render(); });
-            document.addEventListener('keydown', onKeyDown);
-        }
-
-        function getMousePos(e) {
-            const rect = canvas.getBoundingClientRect();
-            return {
-                x: (e.clientX - rect.left) / state.scale,
-                y: (e.clientY - rect.top) / state.scale
-            };
-        }
-
-        function onMouseDown(e) {
-            const pos = getMousePos(e);
-
-            // Check resize handle first
-            if (state.selectedId) {
-                const item = state.furniture.find(f => f.id === state.selectedId);
-                if (item) {
-                    const hx = item.x + item.w;
-                    const hy = item.y + item.h;
-                    if (Math.abs(pos.x - hx) < 0.4 && Math.abs(pos.y - hy) < 0.4) {
-                        state.resizing = { id: item.id, startX: pos.x, startY: pos.y, origW: item.w, origH: item.h };
-                        canvas.style.cursor = 'nwse-resize';
-                        return;
-                    }
-                }
-            }
-
-            // Check if clicking on furniture
-            let clicked = null;
-            for (let i = state.furniture.length - 1; i >= 0; i--) {
-                const item = state.furniture[i];
-                if (pos.x >= item.x && pos.x <= item.x + item.w &&
-                    pos.y >= item.y && pos.y <= item.y + item.h) {
-                    clicked = item;
-                    break;
-                }
-            }
-
-            if (clicked) {
-                state.selectedId = clicked.id;
-                state.dragging = {
-                    id: clicked.id,
-                    offsetX: pos.x - clicked.x,
-                    offsetY: pos.y - clicked.y
-                };
-                canvas.style.cursor = 'grabbing';
-            } else {
-                state.selectedId = null;
-            }
-            render();
-        }
-
-        function onMouseMove(e) {
-            const pos = getMousePos(e);
-
-            if (state.resizing) {
-                const item = state.furniture.find(f => f.id === state.resizing.id);
-                if (item) {
-                    const dx = pos.x - state.resizing.startX;
-                    const dy = pos.y - state.resizing.startY;
-                    item.w = Math.max(1, Math.round((state.resizing.origW + dx) * 2) / 2);
-                    item.h = Math.max(1, Math.round((state.resizing.origH + dy) * 2) / 2);
-                    // Clamp to room
-                    if (item.x + item.w > state.roomWidth) item.w = state.roomWidth - item.x;
-                    if (item.y + item.h > state.roomHeight) item.h = state.roomHeight - item.y;
-                    render();
-                    updateFurnitureList();
-                }
-                return;
-            }
-
-            if (state.dragging) {
-                const item = state.furniture.find(f => f.id === state.dragging.id);
-                if (item) {
-                    let nx = pos.x - state.dragging.offsetX;
-                    let ny = pos.y - state.dragging.offsetY;
-                    // Snap to half-foot grid
-                    nx = Math.round(nx * 2) / 2;
-                    ny = Math.round(ny * 2) / 2;
-                    // Clamp within room
-                    nx = Math.max(0, Math.min(state.roomWidth - item.w, nx));
-                    ny = Math.max(0, Math.min(state.roomHeight - item.h, ny));
-                    item.x = nx;
-                    item.y = ny;
-                    render();
-                }
-                return;
-            }
-
-            // Cursor hints
-            if (state.selectedId) {
-                const item = state.furniture.find(f => f.id === state.selectedId);
-                if (item) {
-                    const hx = item.x + item.w;
-                    const hy = item.y + item.h;
-                    if (Math.abs(pos.x - hx) < 0.4 && Math.abs(pos.y - hy) < 0.4) {
-                        canvas.style.cursor = 'nwse-resize';
-                        return;
-                    }
-                }
-            }
-
-            // Check hover
-            let hovered = false;
-            for (let i = state.furniture.length - 1; i >= 0; i--) {
-                const item = state.furniture[i];
-                if (pos.x >= item.x && pos.x <= item.x + item.w &&
-                    pos.y >= item.y && pos.y <= item.y + item.h) {
-                    hovered = true;
-                    break;
-                }
-            }
-            canvas.style.cursor = hovered ? 'grab' : 'crosshair';
-        }
-
-        function onMouseUp() {
-            state.dragging = null;
-            state.resizing = null;
-            canvas.style.cursor = 'crosshair';
-        }
-
-        function onDoubleClick(e) {
-            // Rotate selected furniture on double-click
-            if (state.selectedId) {
-                const item = state.furniture.find(f => f.id === state.selectedId);
-                if (item) {
-                    const tmp = item.w;
-                    item.w = item.h;
-                    item.h = tmp;
-                    // Keep in bounds
-                    if (item.x + item.w > state.roomWidth) item.x = state.roomWidth - item.w;
-                    if (item.y + item.h > state.roomHeight) item.y = state.roomHeight - item.h;
-                    render();
-                    updateFurnitureList();
-                    setStatus('Rotated ' + item.name);
-                }
-            }
-        }
-
-        function onKeyDown(e) {
-            if (e.key === 'Delete' || e.key === 'Backspace') {
-                if (state.selectedId && document.activeElement.tagName !== 'INPUT') {
-                    state.furniture = state.furniture.filter(f => f.id !== state.selectedId);
-                    state.selectedId = null;
-                    render();
-                    updateFurnitureList();
-                    setStatus('Furniture removed');
-                }
-            }
-        }
-
-        // ===== FURNITURE MANAGEMENT =====
-        function addFurniture(type) {
-            type = type || document.getElementById('furnitureType').value;
-            const cat = CATALOG[type];
-            if (!cat) return;
-
-            const item = {
-                id: ++state.idCounter,
-                type: type,
-                name: cat.name,
-                w: cat.w,
-                h: cat.h,
-                x: Math.random() * (state.roomWidth - cat.w),
-                y: Math.random() * (state.roomHeight - cat.h),
-                color: cat.color
-            };
-            state.furniture.push(item);
-            updateFurnitureList();
-            render();
-            setStatus(`Added ${cat.name}`);
-        }
-
-        function removeFurniture(id) {
-            state.furniture = state.furniture.filter(f => f.id !== id);
-            if (state.selectedId === id) state.selectedId = null;
-            updateFurnitureList();
-            render();
-        }
-
-        function updateFurnitureList() {
-            const list = document.getElementById('furnitureList');
-            const count = document.getElementById('furnitureCount');
-            count.textContent = `(${state.furniture.length})`;
-
-            if (state.furniture.length === 0) {
-                list.innerHTML = '<p class="text-xs text-gray-400 italic">No furniture added yet</p>';
-                return;
-            }
-
-            list.innerHTML = state.furniture.map(item => `
-                <div class="flex items-center justify-between p-2 bg-gray-50 rounded-lg group">
-                    <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 rounded" style="background:${item.color}"></div>
-                        <span class="text-xs text-gray-700">${item.name}</span>
-                        <span class="text-xs text-gray-400">${item.w}×${item.h}</span>
-                    </div>
-                    <button onclick="App.removeFurniture(${item.id})" class="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
-            `).join('');
-        }
-
-        // ===== LAYOUT OPTIMIZATION ENGINE =====
-        function generateLayout() {
-            if (state.furniture.length === 0) {
-                setStatus('Add furniture first before generating layout');
-                return;
-            }
-
-            setStatus('Generating optimized layout...');
-
-            // Sort furniture: largest items first (they go against walls)
-            const sorted = [...state.furniture].sort((a, b) => (b.w * b.h) - (a.w * a.h));
-
-            // Define wall zones (priority placement areas)
-            const walls = [
-                { side: 'top',    getPos: (item) => ({ x: 0, y: 0 }) },
-                { side: 'left',   getPos: (item) => ({ x: 0, y: 0 }) },
-                { side: 'bottom', getPos: (item) => ({ x: 0, y: state.roomHeight - item.h }) },
-                { side: 'right',  getPos: (item) => ({ x: state.roomWidth - item.w, y: 0 }) }
-            ];
-
-            // Grid-based placement with collision detection
-            const placed = [];
-            const PADDING = 0.5; // half-foot gap between items
-            const WALL_MARGIN = 0.25; // small gap from walls
-            const PATH_WIDTH = 2.5; // walking path width in feet
-
-            // Try to place each item optimally
-            sorted.forEach((item, index) => {
-                let bestPos = null;
-                let bestScore = -Infinity;
-
-                // Strategy: try positions along walls first, then interior
-                const candidates = generateCandidatePositions(item, placed, PATH_WIDTH);
-
-                candidates.forEach(pos => {
-                    if (!isValidPosition(pos.x, pos.y, item.w, item.h, placed, PADDING)) return;
-                    const score = scorePosition(pos.x, pos.y, item.w, item.h, index, sorted.length);
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestPos = pos;
-                    }
-                });
-
-                if (bestPos) {
-                    item.x = bestPos.x;
-                    item.y = bestPos.y;
-                } else {
-                    // Fallback: find any valid position
-                    const fallback = findFallbackPosition(item, placed, PADDING);
-                    if (fallback) {
-                        item.x = fallback.x;
-                        item.y = fallback.y;
-                    }
-                }
-                placed.push(item);
-            });
-
-            render();
-            updateFurnitureList();
-            setStatus('Layout optimized! Drag items to fine-tune. Double-click to rotate.');
-        }
-
-        function generateCandidatePositions(item, placed, pathWidth) {
-            const positions = [];
-            const step = 0.5;
-            const margin = 0.25;
-
-            // Wall positions (top priority for large items)
-            // Top wall
-            for (let x = margin; x <= state.roomWidth - item.w - margin; x += step) {
-                positions.push({ x, y: margin });
-            }
-            // Bottom wall
-            for (let x = margin; x <= state.roomWidth - item.w - margin; x += step) {
-                positions.push({ x, y: state.roomHeight - item.h - margin });
-            }
-            // Left wall
-            for (let y = margin; y <= state.roomHeight - item.h - margin; y += step) {
-                positions.push({ x: margin, y });
-            }
-            // Right wall
-            for (let y = margin; y <= state.roomHeight - item.h - margin; y += step) {
-                positions.push({ x: state.roomWidth - item.w - margin, y });
-            }
-
-            // Interior positions (for smaller items)
-            if (item.w * item.h < 8) {
-                for (let x = pathWidth; x <= state.roomWidth - item.w - pathWidth; x += step) {
-                    for (let y = pathWidth; y <= state.roomHeight - item.h - pathWidth; y += step) {
-                        positions.push({ x, y });
-                    }
-                }
-            }
-
-            return positions;
-        }
-
-        function isValidPosition(x, y, w, h, placed, padding) {
-            // Check room bounds
-            if (x < 0 || y < 0 || x + w > state.roomWidth || y + h > state.roomHeight) return false;
-
-            // Check overlap with placed items
-            for (const other of placed) {
-                if (x < other.x + other.w + padding &&
-                    x + w > other.x - padding &&
-                    y < other.y + other.h + padding &&
-                    y + h > other.y - padding) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        function scorePosition(x, y, w, h, index, total) {
-            let score = 0;
-            const rw = state.roomWidth;
-            const rh = state.roomHeight;
-
-            // Prefer wall placement for first items (large furniture)
-            const distToWall = Math.min(x, y, rw - x - w, rh - y - h);
-            if (index < total * 0.6) {
-                score += (2 - distToWall) * 10; // Closer to wall = higher score
-            }
-
-            // Prefer corners for very large items
-            if (w * h > 12) {
-                const cornerDist = Math.min(
-                    Math.hypot(x, y),
-                    Math.hypot(x, rh - y - h),
-                    Math.hypot(rw - x - w, y),
-                    Math.hypot(rw - x - w, rh - y - h)
-                );
-                score += (5 - cornerDist) * 3;
-            }
-
-            // Maintain center pathway
-            const centerX = rw / 2;
-            const centerY = rh / 2;
-            const itemCenterX = x + w / 2;
-            const itemCenterY = y + h / 2;
-            const distFromCenter = Math.hypot(itemCenterX - centerX, itemCenterY - centerY);
-            score += distFromCenter * 2; // Further from center = better (keeps paths clear)
-
-            // Penalize blocking doorway area (assume door at bottom-center)
-            if (y + h > rh - 3 && Math.abs(x + w / 2 - rw / 2) < 3) {
-                score -= 20;
-            }
-
-            return score;
-        }
-
-        function findFallbackPosition(item, placed, padding) {
-            for (let y = 0.5; y <= state.roomHeight - item.h; y += 0.5) {
-                for (let x = 0.5; x <= state.roomWidth - item.w; x += 0.5) {
-                    if (isValidPosition(x, y, item.w, item.h, placed, padding)) {
-                        return { x, y };
-                    }
-                }
-            }
-            // Last resort: overlap allowed
-            return { x: 1, y: 1 };
-        }
-
-        // ===== FLOOR PLAN IMAGE DETECTION =====
-        function handleFloorPlan(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const statusEl = document.getElementById('uploadStatus');
-            statusEl.classList.remove('hidden');
-            statusEl.textContent = 'Analyzing floor plan...';
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    // Simulate furniture detection from image
-                    detectFurnitureFromImage(img);
-                    statusEl.textContent = 'Floor plan analyzed! Furniture detected and added.';
-                    statusEl.classList.add('text-green-600');
-                    setTimeout(() => {
-                        statusEl.classList.add('hidden');
-                        statusEl.classList.remove('text-green-600');
-                    }, 3000);
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function detectFurnitureFromImage(img) {
-            // Smart heuristic detection based on image analysis
-            // Analyzes image dimensions and color regions to infer furniture
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
-            tempCanvas.width = img.width;
-            tempCanvas.height = img.height;
-            tempCtx.drawImage(img, 0, 0);
-
-            const imageData = tempCtx.getImageData(0, 0, img.width, img.height);
-            const pixels = imageData.data;
-
-            // Analyze color distribution to detect furniture-like regions
-            let darkRegions = 0;
-            let totalPixels = pixels.length / 4;
-            let colorVariance = 0;
-
-            for (let i = 0; i < pixels.length; i += 16) { // Sample every 4th pixel
-                const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
-                const brightness = (r + g + b) / 3;
-                if (brightness < 128) darkRegions++;
-                colorVariance += Math.abs(r - g) + Math.abs(g - b);
-            }
-
-            const darkRatio = darkRegions / (totalPixels / 4);
-            const complexity = colorVariance / (totalPixels / 4);
-
-            // Clear existing furniture
-            state.furniture = [];
-            state.idCounter = 0;
-
-            // Generate furniture based on image analysis
-            // More complex images = more furniture detected
-            const furnitureToAdd = [];
-
-            if (complexity > 30 || darkRatio > 0.2) {
-                furnitureToAdd.push('bed', 'wardrobe', 'nightstand', 'nightstand');
-            }
-            if (complexity > 20) {
-                furnitureToAdd.push('sofa', 'coffee', 'tv');
-            }
-            if (darkRatio > 0.3) {
-                furnitureToAdd.push('desk', 'chair', 'bookshelf');
-            }
-            // Always add at least some basic furniture
-            if (furnitureToAdd.length === 0) {
-                furnitureToAdd.push('sofa', 'table', 'chair', 'chair', 'tv');
-            }
-
-            // Add detected furniture
-            furnitureToAdd.forEach(type => addFurniture(type));
-
-            // Auto-generate layout
-            setTimeout(() => generateLayout(), 100);
-            setStatus(`Detected ${furnitureToAdd.length} furniture items from floor plan`);
-        }
-
-        // ===== ROOM MANAGEMENT =====
-        function updateRoom() {
-            const w = parseInt(document.getElementById('roomWidth').value) || 20;
-            const h = parseInt(document.getElementById('roomHeight').value) || 16;
-            state.roomWidth = Math.max(5, Math.min(50, w));
-            state.roomHeight = Math.max(5, Math.min(50, h));
-            document.getElementById('roomDimLabel').textContent = `${state.roomWidth} × ${state.roomHeight} ft`;
-
-            // Clamp furniture to new room size
-            state.furniture.forEach(item => {
-                item.x = Math.min(item.x, state.roomWidth - item.w);
-                item.y = Math.min(item.y, state.roomHeight - item.h);
-                item.x = Math.max(0, item.x);
-                item.y = Math.max(0, item.y);
-            });
-
-            resizeCanvas();
-            render();
-            setStatus(`Room updated to ${state.roomWidth} × ${state.roomHeight} ft`);
-        }
-
-        // ===== ZOOM =====
-        function zoomIn() {
-            state.scale = Math.min(80, state.scale + 5);
-            canvas.width = state.roomWidth * state.scale;
-            canvas.height = state.roomHeight * state.scale;
-            render();
-        }
-
-        function zoomOut() {
-            state.scale = Math.max(15, state.scale - 5);
-            canvas.width = state.roomWidth * state.scale;
-            canvas.height = state.roomHeight * state.scale;
-            render();
-        }
-
-        function resetZoom() {
-            resizeCanvas();
-            render();
-        }
-
-        // ===== EXPORT =====
-        function downloadImage() {
-            const link = document.createElement('a');
-            link.download = 'floorcraft-layout.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            setStatus('Image downloaded');
-        }
-
-        function exportPlacement() {
-            if (state.furniture.length === 0) {
-                setStatus('No furniture to export');
-                return;
-            }
-
-            let data = `FloorCraft — Placement Report\n`;
-            data += `${'='.repeat(40)}\n`;
-            data += `Room: ${state.roomWidth} × ${state.roomHeight} ft\n`;
-            data += `Total Items: ${state.furniture.length}\n`;
-            data += `${'='.repeat(40)}\n\n`;
-
-            state.furniture.forEach((item, i) => {
-                data += `${i + 1}. ${item.name}\n`;
-                data += `   Size: ${item.w} × ${item.h} ft\n`;
-                data += `   Position: (${item.x.toFixed(1)}, ${item.y.toFixed(1)}) ft from top-left\n`;
-                data += `   Wall proximity: ${getWallProximity(item)}\n\n`;
-            });
-
-            data += `\nPlacement Tips:\n`;
-            data += `- Large items are placed against walls for stability\n`;
-            data += `- Center area kept clear for walking paths\n`;
-            data += `- Double-click items to rotate 90°\n`;
-            data += `- Drag resize handle (bottom-right dot) to resize\n`;
-
-            document.getElementById('exportData').textContent = data;
-            document.getElementById('exportModal').classList.remove('hidden');
-        }
-
-        function getWallProximity(item) {
-            const dists = {
-                'Top wall': item.y.toFixed(1),
-                'Left wall': item.x.toFixed(1),
-                'Bottom wall': (state.roomHeight - item.y - item.h).toFixed(1),
-                'Right wall': (state.roomWidth - item.x - item.w).toFixed(1)
-            };
-            const closest = Object.entries(dists).sort((a, b) => a[1] - b[1])[0];
-            return `${closest[1]} ft from ${closest[0]}`;
-        }
-
-        function closeModal() {
-            document.getElementById('exportModal').classList.add('hidden');
-        }
-
-        function copyExport() {
-            const text = document.getElementById('exportData').textContent;
-            navigator.clipboard.writeText(text).then(() => setStatus('Copied to clipboard'));
-            closeModal();
-        }
-
-        function clearAll() {
-            state.furniture = [];
-            state.selectedId = null;
-            state.idCounter = 0;
-            updateFurnitureList();
-            render();
-            setStatus('All furniture cleared');
-        }
-
-        // ===== UTILITIES =====
-        function setStatus(msg) {
-            document.getElementById('statusBar').textContent = msg;
-        }
-
-        // ===== PUBLIC API =====
-        return {
-            init,
-            addFurniture,
-            removeFurniture,
-            generateLayout,
-            updateRoom,
-            handleFloorPlan,
-            downloadImage,
-            exportPlacement,
-            closeModal,
-            copyExport,
-            clearAll,
-            zoomIn,
-            zoomOut,
-            resetZoom
-        };
-    })();
-
-    // Initialize on load
-    window.addEventListener('DOMContentLoaded', App.init);
-    </script>
+    <script src="script.js"></script>
 </body>
 </html>
