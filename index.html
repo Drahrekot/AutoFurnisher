@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FloorPlan AI - Smart Furniture Layout Optimizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        accent: '#4F46E5',
+                        'accent-light': '#6366F1',
+                        'accent-dark': '#3730A3',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .sidebar { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+        .canvas-container { position: relative; overflow: hidden; }
+        #roomCanvas { cursor: crosshair; }
+        .furniture-item { 
+            position: absolute; 
+            cursor: move; 
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+            color: white;
+            border-radius: 4px;
+            transition: box-shadow 0.2s;
+            text-align: center;
+            overflow: hidden;
+        }
+        .furniture-item:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .furniture-item.selected { 
+            outline: 2px dashed #4F46E5; 
+            outline-offset: 2px; 
+        }
+        .resize-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #4F46E5;
+            border: 2px solid white;
+            border-radius: 50%;
+            bottom: -5px;
+            right: -5px;
+            cursor: se-resize;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4F46E5, #6366F1);
+            transition: all 0.2s;
+        }
+        .btn-primary:hover { 
+            background: linear-gradient(135deg, #3730A3, #4F46E5);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+        }
+        .upload-zone {
+            border: 2px dashed #CBD5E1;
+            transition: all 0.3s;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #4F46E5;
+            background: rgba(79, 70, 229, 0.05);
+        }
+        .toast {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .grid-bg {
+            background-image: 
+                linear-gradient(rgba(203, 213, 225, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(203, 213, 225, 0.3) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 h-screen overflow-hidden">
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- Main Layout -->
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="sidebar w-80 bg-white border-r border-gray-200 flex flex-col overflow-y-auto">
+            <!-- Logo -->
+            <div class="p-5 border-b border-gray-100">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-lg font-bold text-gray-800">FloorPlan AI</h1>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Smart Furniture Layout Optimizer</p>
+            </div>
+
+            <!-- Room Setup -->
+            <div class="p-5 border-b border-gray-100">
+                <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                    </svg>
+                    Room Setup
+                </h2>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label class="text-xs text-gray-500 block mb-1">Width (ft)</label>
+                        <input type="number" id="roomWidth" value="20" min="5" max="100" 
+                            class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 block mb-1">Height (ft)</label>
+                        <input type="number" id="roomHeight" value="16" min="5" max="100" 
+                            class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent">
+                    </div>
+                </div>
+                <button onclick="applyRoomSize()" class="w-full py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition">
+                    Apply Room Size
+                </button>
+            </div>
+
+            <!-- Image Upload -->
+            <div class="p-5 border-b border-gray-100">
+                <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    Floor Plan Image
+                </h2>
+                <div id="uploadZone" class="upload-zone rounded-lg p-4 text-center cursor-pointer" 
+                    onclick="document.getElementById('imageInput').click()"
+                    ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+                    <svg class="w-8 h-8 mx-auto text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <p class="text-xs text-gray-500">Drop floor plan image or click to upload</p>
+                    <p class="text-xs text-gray-400 mt-1">Auto-detects furniture from image</p>
+                </div>
+                <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                <div id="uploadPreview" class="hidden mt-3">
+                    <img id="previewImg" class="w-full h-24 object-cover rounded-lg border border-gray-200">
+                    <button onclick="clearUpload()" class="mt-2 text-xs text-red-500 hover:text-red-700">Remove Image</button>
+                </div>
+            </div>
+
+            <!-- Furniture Inventory -->
+            <div class="p-5 border-b border-gray-100">
+                <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                    Furniture Inventory
+                </h2>
+                <div id="furnitureList" class="space-y-2 max-h-48 overflow-y-auto mb-3">
+                    <p class="text-xs text-gray-400 italic">No furniture added yet</p>
+                </div>
+                
+                <!-- Quick Add -->
+                <div class="space-y-2">
+                    <select id="furnitureSelect" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/20">
+                        <option value="">Add furniture...</option>
+                        <option value="sofa">Sofa (6×3 ft)</option>
+                        <option value="bed">Bed (6×5 ft)</option>
+                        <option value="desk">Desk (4×2 ft)</option>
+                        <option value="table">Dining Table (5×3 ft)</option>
+                        <option value="chair">Chair (2×2 ft)</option>
+                        <option value="bookshelf">Bookshelf (4×1 ft)</option>
+                        <option value="wardrobe">Wardrobe (5×2 ft)</option>
+                        <option value="tv_stand">TV Stand (4×1.5 ft)</option>
+                        <option value="coffee_table">Coffee Table (3×2 ft)</option>
+                        <option value="nightstand">Nightstand (1.5×1.5 ft)</option>
+                    </select>
+                    <button onclick="addSelectedFurniture()" class="w-full py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition">
+                        + Add Item
+                    </button>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="p-5 space-y-3">
+                <button onclick="generateLayout()" class="btn-primary w-full py-3 text-sm font-semibold text-white rounded-lg">
+                    ⚡ Generate Efficient Layout
+                </button>
+                <button onclick="clearAll()" class="w-full py-2 text-sm bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition">
+                    Clear All
+                </button>
+                <button onclick="downloadImage()" class="w-full py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Download Layout
+                </button>
+                <button onclick="showPlacementList()" class="w-full py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition">
+                    📋 Placement Instructions
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Canvas Area -->
+        <main class="flex-1 flex flex-col bg-gray-100">
+            <!-- Toolbar -->
+            <div class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-gray-600">Room: <strong id="roomDimLabel">20 × 16 ft</strong></span>
+                    <span class="text-sm text-gray-400">|</span>
+                    <span class="text-sm text-gray-600">Items: <strong id="itemCountLabel">0</strong></span>
+                    <span class="text-sm text-gray-400">|</span>
+                    <span class="text-sm text-gray-600">Scale: <strong id="scaleLabel">1 grid = 1 ft</strong></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="zoomIn()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-600" title="Zoom In">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                        </svg>
+                    </button>
+                    <button onclick="zoomOut()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-600" title="Zoom Out">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"/>
+                        </svg>
+                    </button>
+                    <button onclick="resetZoom()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-600 text-xs font-medium" title="Reset Zoom">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas -->
+            <div class="flex-1 flex items-center justify-center p-6 overflow-auto">
+                <div id="canvasWrapper" class="relative bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+                    <canvas id="roomCanvas"></canvas>
+                    <div id="furnitureLayer" class="absolute top-0 left-0 w-full h-full pointer-events-none"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Placement Modal -->
+    <div id="placementModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[80vh] overflow-hidden">
+            <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-semibold text-gray-800">Placement Instructions</h3>
+                <button onclick="closePlacementModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="placementContent" class="p-5 overflow-y-auto max-h-[60vh] text-sm text-gray-700 space-y-2">
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * FloorPlan AI - Smart Furniture Layout Optimizer
+     * A single-file application for organizing furniture within a floor plan.
+     * Uses heuristic-based layout optimization with drag-and-resize support.
+     */
+
+    // ==================== STATE MANAGEMENT ====================
+    const state = {
+        room: { width: 20, height: 16 },  // Room dimensions in feet
+        scale: 30,                          // Pixels per foot
+        zoom: 1,
+        furniture: [],                      // Array of furniture objects
+        selectedId: null,                   // Currently selected furniture ID
+        dragging: null,                     // Drag state
+        resizing: null,                     // Resize state
+        nextId: 1,                          // Auto-increment ID
+    };
+
+    // Furniture catalog with dimensions and colors
+    const FURNITURE_CATALOG = {
+        sofa:         { name: 'Sofa',         w: 6, h: 3,   color: '#6366F1' },
+        bed:          { name: 'Bed',          w: 6, h: 5,   color: '#8B5CF6' },
+        desk:         { name: 'Desk',         w: 4, h: 2,   color: '#F59E0B' },
+        table:        { name: 'Dining Table', w: 5, h: 3,   color: '#10B981' },
+        chair:        { name: 'Chair',        w: 2, h: 2,   color: '#EF4444' },
+        bookshelf:    { name: 'Bookshelf',    w: 4, h: 1,   color: '#78716C' },
+        wardrobe:     { name: 'Wardrobe',     w: 5, h: 2,   color: '#7C3AED' },
+        tv_stand:     { name: 'TV Stand',     w: 4, h: 1.5, color: '#0EA5E9' },
+        coffee_table: { name: 'Coffee Table', w: 3, h: 2,   color: '#D97706' },
+        nightstand:   { name: 'Nightstand',   w: 1.5, h: 1.5, color: '#EC4899' },
+    };
+
+    // ==================== INITIALIZATION ====================
+    function init() {
+        drawCanvas();
+        updateUI();
+        setupCanvasEvents();
+        window.addEventListener('resize', drawCanvas);
+    }
+
+    // ==================== CANVAS DRAWING ====================
+    function drawCanvas() {
+        const canvas = document.getElementById('roomCanvas');
+        const wrapper = document.getElementById('canvasWrapper');
+        const ctx = canvas.getContext('2d');
+
+        const pixelW = state.room.width * state.scale * state.zoom;
+        const pixelH = state.room.height * state.scale * state.zoom;
+
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+        wrapper.style.width = pixelW + 'px';
+        wrapper.style.height = pixelH + 'px';
+
+        // Background
+        ctx.fillStyle = '#FAFAFA';
+        ctx.fillRect(0, 0, pixelW, pixelH);
+
+        // Grid
+        const gridSize = state.scale * state.zoom;
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.5)';
+        ctx.lineWidth = 0.5;
+
+        for (let x = 0; x <= pixelW; x += gridSize) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, pixelH);
+            ctx.stroke();
+        }
+        for (let y = 0; y <= pixelH; y += gridSize) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(pixelW, y);
+            ctx.stroke();
+        }
+
+        // Room border (walls)
+        ctx.strokeStyle = '#1F2937';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(1.5, 1.5, pixelW - 3, pixelH - 3);
+
+        // Door indicator
+        const doorW = 3 * state.scale * state.zoom;
+        ctx.fillStyle = '#FAFAFA';
+        ctx.fillRect(pixelW - doorW - 10, pixelH - 3, doorW, 6);
+        ctx.strokeStyle = '#4F46E5';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pixelW - doorW - 10, pixelH);
+        ctx.lineTo(pixelW - 10, pixelH);
+        ctx.stroke();
+        ctx.fillStyle = '#4F46E5';
+        ctx.font = `${10 * state.zoom}px sans-serif`;
+        ctx.fillText('Door', pixelW - doorW / 2 - 20, pixelH - 8);
+
+        // Render furniture on canvas
+        renderFurniture();
+    }
+
+    function renderFurniture() {
+        const layer = document.getElementById('furnitureLayer');
+        layer.innerHTML = '';
+        layer.style.pointerEvents = 'auto';
+
+        state.furniture.forEach(item => {
+            const el = document.createElement('div');
+            el.className = 'furniture-item' + (state.selectedId === item.id ? ' selected' : '');
+            el.dataset.id = item.id;
+
+            const px = item.x * state.scale * state.zoom;
+            const py = item.y * state.scale * state.zoom;
+            const pw = item.w * state.scale * state.zoom;
+            const ph = item.h * state.scale * state.zoom;
+
+            el.style.left = px + 'px';
+            el.style.top = py + 'px';
+            el.style.width = pw + 'px';
+            el.style.height = ph + 'px';
+            el.style.backgroundColor = item.color;
+            el.style.fontSize = Math.max(9, 11 * state.zoom) + 'px';
+
+            el.innerHTML = `<span class="px-1">${item.name}</span>`;
+
+            // Resize handle
+            const handle = document.createElement('div');
+            handle.className = 'resize-handle';
+            handle.dataset.id = item.id;
+            el.appendChild(handle);
+
+            // Mouse events for dragging
+            el.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('resize-handle')) {
+                    startResize(e, item.id);
+                } else {
+                    startDrag(e, item.id);
+                }
+            });
+
+            layer.appendChild(el);
+        });
+    }
+
+    // ==================== DRAG & RESIZE ====================
+    function setupCanvasEvents() {
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    function startDrag(e, id) {
+        e.preventDefault();
+        const item = state.furniture.find(f => f.id === id);
+        if (!item) return;
+
+        state.selectedId = id;
+        state.dragging = {
+            id,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: item.x,
+            origY: item.y,
+        };
+        renderFurniture();
+    }
+
+    function startResize(e, id) {
+        e.preventDefault();
+        e.stopPropagation();
+        const item = state.furniture.find(f => f.id === id);
+        if (!item) return;
+
+        state.selectedId = id;
+        state.resizing = {
+            id,
+            startX: e.clientX,
+            startY: e.clientY,
+            origW: item.w,
+            origH: item.h,
+        };
+        renderFurniture();
+    }
+
+    function handleMouseMove(e) {
+        if (state.dragging) {
+            const dx = (e.clientX - state.dragging.startX) / (state.scale * state.zoom);
+            const dy = (e.clientY - state.dragging.startY) / (state.scale * state.zoom);
+            const item = state.furniture.find(f => f.id === state.dragging.id);
+            if (!item) return;
+
+            let newX = state.dragging.origX + dx;
+            let newY = state.dragging.origY + dy;
+
+            // Constrain to room bounds
+            newX = Math.max(0, Math.min(state.room.width - item.w, newX));
+            newY = Math.max(0, Math.min(state.room.height - item.h, newY));
+
+            // Snap to grid (0.5 ft increments)
+            item.x = Math.round(newX * 2) / 2;
+            item.y = Math.round(newY * 2) / 2;
+
+            renderFurniture();
+        }
+
+        if (state.resizing) {
+            const dx = (e.clientX - state.resizing.startX) / (state.scale * state.zoom);
+            const dy = (e.clientY - state.resizing.startY) / (state.scale * state.zoom);
+            const item = state.furniture.find(f => f.id === state.resizing.id);
+            if (!item) return;
+
+            let newW = state.resizing.origW + dx;
+            let newH = state.resizing.origH + dy;
+
+            // Minimum size 1ft, max to room bounds
+            newW = Math.max(1, Math.min(state.room.width - item.x, newW));
+            newH = Math.max(1, Math.min(state.room.height - item.y, newH));
+
+            item.w = Math.round(newW * 2) / 2;
+            item.h = Math.round(newH * 2) / 2;
+
+            renderFurniture();
+        }
+    }
+
+    function handleMouseUp() {
+        state.dragging = null;
+        state.resizing = null;
+        updateUI();
+    }
+
+    // ==================== FURNITURE MANAGEMENT ====================
+    function addFurniture(type, customName, customW, customH) {
+        const catalog = FURNITURE_CATALOG[type];
+        const item = {
+            id: state.nextId++,
+            type: type,
+            name: customName || (catalog ? catalog.name : type),
+            w: customW || (catalog ? catalog.w : 3),
+            h: customH || (catalog ? catalog.h : 2),
+            x: 0,
+            y: 0,
+            color: catalog ? catalog.color : getRandomColor(),
+        };
+        state.furniture.push(item);
+        updateUI();
+        renderFurniture();
+        return item;
+    }
+
+    function removeFurniture(id) {
+        state.furniture = state.furniture.filter(f => f.id !== id);
+        if (state.selectedId === id) state.selectedId = null;
+        updateUI();
+        renderFurniture();
+    }
+
+    function addSelectedFurniture() {
+        const select = document.getElementById('furnitureSelect');
+        if (!select.value) return;
+        addFurniture(select.value);
+        select.value = '';
+        showToast('Furniture added');
+    }
+
+    function getRandomColor() {
+        const colors = ['#6366F1', '#8B5CF6', '#EC4899', '#EF4444', '#F59E0B', '#10B981', '#0EA5E9', '#78716C'];
+        return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    // ==================== LAYOUT OPTIMIZATION ENGINE ====================
+    /**
+     * Heuristic-based layout optimization algorithm.
+     * Priorities:
+     * 1. Place large items against walls
+     * 2. Maintain walking pathways (minimum 2.5 ft)
+     * 3. Prevent overlapping
+     * 4. Group related items
+     */
+    function generateLayout() {
+        if (state.furniture.length === 0) {
+            showToast('Add furniture first', 'warning');
+            return;
+        }
+
+        showToast('Generating optimal layout...', 'info');
+
+        // Sort furniture by area (largest first)
+        const sorted = [...state.furniture].sort((a, b) => (b.w * b.h) - (a.w * a.h));
+
+        // Define placement zones
+        const room = state.room;
+        const padding = 
